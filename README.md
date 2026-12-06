@@ -2,7 +2,7 @@
 
 离线安卓解压小游戏。长按连续砸碎晶片，遇到黑块时松手等它转开。圆环蓄满后小球会点燃，短时间内可以穿过黑块。
 
-[下载安卓 APK](https://github.com/Zi206/Destroying-the-paradise/releases/download/v6.7.0/crystal-drop-v6.7.0.apk) · [版本和源码归档](https://github.com/Zi206/Destroying-the-paradise/releases)
+[下载安卓 APK](https://github.com/Zi206/Destroying-the-paradise/raw/refs/tags/v6.7.0/releases/v6.7.0/crystal-drop-v6.7.0.apk) · [版本和源码归档](https://github.com/Zi206/Destroying-the-paradise/releases)
 
 支持安卓 8.0 及以上。应用使用系统 WebView 和本地资源，安装后可离线游玩。v6.7.0 是独立安装的重建版，包名为 `com.bubblebreak.playground.stack`。它和旧版解压小游戏分别保存进度。
 
