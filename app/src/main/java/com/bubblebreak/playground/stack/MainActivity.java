@@ -22,7 +22,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         immersive();
         game = new WebView(this);
-        game.setBackgroundColor(0xff96ac7d);
+        game.setBackgroundColor(0xff13192b);
         setContentView(game);
         WebSettings settings = game.getSettings();
         settings.setJavaScriptEnabled(true);

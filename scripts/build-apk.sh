@@ -22,5 +22,7 @@ mapfile -t classes < <(find "$out/classes" -name '*.class')
 "$a/zipalign" -p -f 4 "$out/unsigned.apk" "$out/aligned.apk"
 "$a/apksigner" sign --ks "$STACK_KEYSTORE" --ks-key-alias "$alias_name" --ks-pass env:STACK_STORE_PASS --key-pass env:STACK_STORE_PASS --out "$out/stack.apk" "$out/aligned.apk"
 "$a/apksigner" verify --verbose "$out/stack.apk"
-mv "$out/stack.apk" "$root/dist/stack-ball-v6.7.0.apk"
-(cd "$root/dist" && sha256sum stack-ball-v6.7.0.apk > stack-ball-v6.7.0.apk.sha256)
+mv "$out/stack.apk" "$root/dist/crystal-drop-v6.7.0.apk"
+chmod 644 "$root/dist/crystal-drop-v6.7.0.apk"
+(cd "$root/dist" && sha256sum crystal-drop-v6.7.0.apk > crystal-drop-v6.7.0.apk.sha256)
+chmod 644 "$root/dist/crystal-drop-v6.7.0.apk.sha256"

@@ -3,7 +3,7 @@ import {Board} from './view.js';
 
 const $=id=>document.getElementById(id);
 const board=$('board'), progress=$('progress'), track=progress.querySelector('i'), sheet=$('sheet');
-function read(key,fallback){try{return JSON.parse(localStorage.getItem('stack.'+key))??fallback;}catch{return fallback;}}
+function read(key,fallback){try{const v=JSON.parse(localStorage.getItem('stack.'+key));return v==null?fallback:v;}catch{return fallback;}}
 function save(key,value){try{localStorage.setItem('stack.'+key,JSON.stringify(value));}catch{}}
 let state=newRound(read('level',1)),sound=read('sound',true),buzz=read('buzz',true);
 let audio,noise,active=null,keyHeld=false,paused=false,wiping=false,last=0,lockedUntil=0;
@@ -43,10 +43,15 @@ function callback(kind,index,at){
 }
 function refreshMode(){
   const mode=state.mode,over=mode==='lost'||mode==='won';
-  $('menu').hidden=$('ready').hidden=mode!=='ready';
-  $('result').hidden=!over;
-  if(over){$('result-title').textContent=mode==='lost'?'挑战结束':'第 '+state.stage.level+' 关完成';$('again').textContent=mode==='lost'?'点按重试':'点按继续';$('announcement').textContent=$('result-title').textContent;}
-  $('current').textContent=state.stage.level;$('next').textContent=state.stage.level+1;
+  $('menu').hidden=over;$('help').hidden=mode!=='ready';$('ready').hidden=mode!=='ready';
+  $('result').hidden=!over;progress.hidden=over;
+  if(over){
+    $('result-title').textContent=mode==='lost'?'撞上黑块':'晶塔击穿';
+    $('again').textContent=mode==='lost'?'再试一次':'下一座塔';
+    $('announcement').textContent=$('result-title').textContent;
+  }
+  $('current').textContent=String(state.stage.level).padStart(2,'0');
+  $('tower-name').textContent=state.stage.name;
   progress.setAttribute('aria-valuemax',state.stage.layers.length);
   board.dataset.mode=mode;board.dataset.shape=state.stage.shape;
 }
@@ -64,8 +69,8 @@ function replay(){
   if(wiping||performance.now()<lockedUntil)return;
   const level=state.stage.level+(state.mode==='won'?1:0);wiping=true;active=null;keyHeld=false;
   $('wipe').classList.add('sweep');
-  setTimeout(()=>resetRound(level),293);
-  setTimeout(()=>{$('wipe').classList.remove('sweep');wiping=false;board.focus({preventScroll:true});},625);
+  setTimeout(()=>resetRound(level),365);
+  setTimeout(()=>{$('wipe').classList.remove('sweep');wiping=false;board.focus({preventScroll:true});},830);
 }
 function down(){
   if(paused||wiping)return;
@@ -83,7 +88,7 @@ $('again').onclick=replay;
 function showSheet(help){
   if(wiping)return;
   paused=true;active=null;keyHeld=false;release(state);
-  $('sheet-title').textContent=help?'玩法说明':'设置';$('instructions').hidden=!help;$('options').hidden=help;
+  $('sheet-title').textContent=help?'玩法说明':'暂停与设置';$('instructions').hidden=!help;$('options').hidden=help;
   sheet.hidden=false;updateOptions();$('close-sheet').focus({preventScroll:true});
 }
 function closeSheet(){sheet.hidden=true;paused=false;last=0;board.focus({preventScroll:true});}
@@ -94,7 +99,7 @@ $('buzz').onclick=()=>{buzz=!buzz;save('buzz',buzz);updateOptions();if(buzz)vibr
 sheet.addEventListener('pointerdown',e=>{if(e.target===sheet)closeSheet();});
 window.addEventListener('keydown',e=>{
   if(e.code==='Escape'){if(!sheet.hidden)closeSheet();else if(!wiping)showSheet(false);return;}
-  if(e.target.closest?.('button') || !['Space','ArrowDown','Enter'].includes(e.code)||e.repeat||keyHeld)return;
+  if((e.target.closest && e.target.closest('button')) || !['Space','ArrowDown','Enter'].includes(e.code)||e.repeat||keyHeld)return;
   e.preventDefault();keyHeld=true;down();
 });
 window.addEventListener('keyup',e=>{if(['Space','ArrowDown','Enter'].includes(e.code)){keyHeld=false;release(state);}});
@@ -104,7 +109,7 @@ window.stackPause=()=>{suspend();if(!document.hidden && !wiping && state.mode===
 window.stackBack=()=>{if(!sheet.hidden){closeSheet();return true;}if(state.mode==='play'&&!wiping){showSheet(false);return true;}return false;};
 function frame(now){
   if(!document.hidden && !paused){
-    if(last)advance(state,Math.min(.15,Math.max(0,(now-last)/1000)),callback);
+    if(last)advance(state,Math.min(.5,Math.max(0,(now-last)/1000)),callback);
     hud();gfx.render(state);
   }
   last=now;requestAnimationFrame(frame);

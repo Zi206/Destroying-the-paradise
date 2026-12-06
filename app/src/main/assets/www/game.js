@@ -3,38 +3,42 @@ export const DEG = Math.PI / 180;
 export const FALL = 12;
 export const TURN_PER_FLOOR = 5 * DEG;
 export const SPIN = FALL * TURN_PER_FLOOR;
-export const PITCH = 0.5;
-export const LANE = 1.98;
-export const BALL_R = 0.395;
+export const PITCH = 0.52;
+export const LANE = 2.02;
+export const BALL_R = 0.34;
 export const POWER_TIME = 5;
 const CHARGE_TIME = 2;
-const JUMP_TIME = 0.68;
-const JUMP_HEIGHT = 1.92 / PITCH;
-const RAMP = 33;
+const JUMP_TIME = 0.62;
+const JUMP_HEIGHT = 1.26 / PITCH;
+const RAMP = 36;
 export const wrap = angle => ((angle % TAU) + TAU) % TAU;
 const cap = (min, value, max) => Math.max(min, Math.min(max, value));
 
 export const profiles = {
-  square: { sides: 4, inner: 1.90, outer: 3.10, masks: [1, 5, 3] },
-  hex: { sides: 6, inner: 1.395, outer: 2.53, masks: [1, 9, 21, 7] },
-  petal: { sides: 6, inner: 1.33, outer: 2.18, masks: [1, 21, 3, 7] }
+  facet: { sides: 8, inner: 0.88, edge: [[0, 2.63], [.24, 3.12], [.73, 3.02], [1, 2.63]] },
+  kite: { sides: 5, inner: 0.85, edge: [[0, 2.68], [.57, 3.32], [.77, 3.22], [1, 2.68]] },
+  fan: { sides: 6, inner: 0.85, edge: [[0, 2.62], [.26, 3.37], [.71, 3.25], [1, 2.62]],
+    alternate: [[0, 2.62], [.52, 2.52], [1, 2.62]] },
+  cog: { sides: 10, inner: 0.94, edge: [[0, 2.76], [.26, 2.76], [.32, 3.21], [.68, 3.21], [.74, 2.76], [1, 2.76]] }
 };
-export const skies = [
-  ['#96ac7d', '#849c95', '#627fbd'],
-  ['#ff6d00', '#fb8e00', '#f7b900'],
-  ['#ffefaa', '#def6bf', '#a6f9e4'],
-  ['#5b283f', '#a94439', '#e47732']
+
+const themes = [
+  { paint: [1, .64, .34], accent: '#fbd4a3', glow: '#bc6358', sky: ['#13192b', '#362038', '#110e24'] },
+  { paint: [.27, .90, .77], accent: '#a6fce4', glow: '#327b8d', sky: ['#0c192d', '#154153', '#0b162d'] },
+  { paint: [.72, .59, 1], accent: '#dfcbff', glow: '#7845ba', sky: ['#151432', '#342958', '#0c1027'] },
+  { paint: [1, .46, .58], accent: '#ffc2cc', glow: '#a34264', sky: ['#29152a', '#45243b', '#11122a'] }
 ];
-const gold = [0.995, 0.778, 0.100];
-const pink = [0.969, 0.104, 0.555];
-// The opening two towers have two 12-floor sections; the next three have three.
+
+// Each band gives its length, heading, per-floor twist and dark-sector mask.
 const openings = [
-  ['square', gold, 0, [1, 3], [0, 1]],
-  ['square', pink, 1, [3, 1], [0, 2]],
-  ['hex', gold, 1, [9, 1, 7], [0, 1, 4]],
-  ['hex', gold, 1, [9, 21, 1], [0, 3, 1]],
-  ['square', pink, 1, [3, 5, 1], [0, 1, 3]],
-  ['petal', gold, 2, [3, 1, 21, 7], [0, 3, 1, 4]]
+  { name: '琥珀锻炉', shape: 'facet', theme: 0, bands: [[6, 0, -3, 0], [9, 18, -5, 0x1c], [9, -47, -5, 0x1c], [7, 59, -7, 0x61]] },
+  { name: '潮汐棱镜', shape: 'kite', theme: 1, bands: [[5, 0, -6, 0], [11, -24, -4, 0x06], [8, 58, -7, 0x12], [10, -92, -5, 0x0c]] },
+  { name: '紫晶三翼', shape: 'fan', theme: 2, bands: [[7, 10, -3, 0x04], [7, 31, -8, 0x19], [8, 111, -3, 0x0c], [11, -6, -5, 0x16], [6, 72, -5, 0x05]] },
+  { name: '星尘齿盘', shape: 'cog', theme: 3, direction: -1, bands: [[6, 0, 4, 0x0c0], [11, -15, 7, 0x113], [8, 25, 4, 0x252], [10, -9, 6, 0x073], [7, 60, 3, 0x18a]] },
+  { name: '金砂裂隙', shape: 'kite', theme: 0, bands: [[8, 4, -6, 0x06], [9, 72, -7, 0x05], [12, 6, -4, 0x13], [8, 35, -9, 0x14], [9, -12, -5, 0x0b]] },
+  { name: '琉璃逆流', shape: 'facet', theme: 1, direction: -1, bands: [[5, 24, 5, 0x0c], [10, -8, 7, 0x5a], [11, 96, 4, 0x93], [9, -12, 8, 0x26], [8, 33, 3, 0x55], [6, 84, 6, 0x32]] },
+  { name: '极夜裂谷', shape: 'fan', theme: 2, bands: [[7, 0, -5, 0x06], [10, 24, -5, 0x06], [8, -17, -5, 0x0c], [11, 42, -7, 0x33], [8, -12, -5, 0x2c], [10, 65, -6, 0x15]] },
+  { name: '绯红涡轮', shape: 'cog', theme: 3, direction: -1, bands: [[10, 12, 5, 0x1c0], [9, 69, 8, 0x2c4], [8, 8, 4, 0x296], [9, -28, 5, 0x069], [11, 22, 7, 0x155], [10, 66, 6, 0x06b]] }
 ];
 function randomFor(seed) {
   let a = seed >>> 0;
@@ -43,35 +47,32 @@ function randomFor(seed) {
     return a / 4294967296;
   };
 }
+function generatedLayout(level) {
+  const random = randomFor(Math.imul(level, 0x9e3779b1));
+  const source = openings[(level - 1) % openings.length];
+  const sides = profiles[source.shape].sides;
+  const direction = level % 2 ? 1 : -1;
+  const count = Math.min(11, 6 + Math.floor((level - 9) / 5));
+  const bands = Array.from({ length: count }, (_, group) => {
+    const offset = Math.floor(random() * sides);
+    const darkCount = 1 + Math.floor(random() * (group ? Math.ceil(sides * .58) : Math.ceil(sides * .34)));
+    let mask = 0;
+    for (let i = 0; i < darkCount; i++) mask |= 1 << ((offset + i) % sides);
+    if (group % 3 === 2) mask |= 1 << ((offset + darkCount + 1) % sides);
+    return [group === 0 ? 7 : 8 + Math.floor(random() * 4), Math.floor(random() * 110) - 55,
+      -(3 + Math.floor(random() * 6)) * direction, mask];
+  });
+  return { name: source.name, shape: source.shape, theme: source.theme, bands, direction };
+}
 export function stageFor(number) {
   const level = cap(1, Math.trunc(Number(number)) || 1, 999999);
-  const random = randomFor(Math.imul(level, 0x9e3779b1));
-  let shape, paint, sky, masks, starts;
-  if (level <= openings.length) {
-    [shape, paint, sky, masks, starts] = openings[level - 1];
-  } else {
-    const names = Object.keys(profiles);
-    shape = names[Math.floor(random() * names.length)];
-    paint = random() < 0.5 ? pink : gold;
-    sky = Math.floor(random() * skies.length);
-    const blocks = Math.min(9, 4 + Math.floor((level - 6) / 3));
-    const profile = profiles[shape];
-    masks = []; starts = [];
-    for (let k = 0; k < blocks; k++) {
-      masks.push(k === 0 ? 1 : profile.masks[Math.floor(random() * profile.masks.length)]);
-      starts.push(k === 0 ? 0 : Math.floor(random() * profile.sides));
-    }
-  }
-  const profile = profiles[shape];
-  const sector = TAU / profile.sides;
+  const layout = openings[level - 1] || generatedLayout(level);
+  const { name, shape, theme, bands, direction = 1 } = layout;
   const layers = [];
-  for (let group = 0; group < masks.length; group++) {
-    for (let row = 0; row < 12; row++) {
-      const i = layers.length;
-      layers.push({ angle: starts[group] * sector - i * TURN_PER_FLOOR, mask: masks[group] });
-    }
+  for (const [height, heading, twist, mask] of bands) {
+    for (let row = 0; row < height; row++) layers.push({ angle: (heading + row * twist) * DEG, mask });
   }
-  return { level, shape, paint, sky: skies[sky], sides: profile.sides, layers, yaw: 22 * DEG };
+  return { level, name, shape, theme: themes[theme], sides: profiles[shape].sides, layers, direction, yaw: 38 * DEG };
 }
 export function sectorAt(stage, index, spin) {
   return Math.floor(wrap(-spin - stage.layers[index].angle) / (TAU / stage.sides)) % stage.sides;
@@ -79,7 +80,7 @@ export function sectorAt(stage, index, spin) {
 export function isDark(stage, index, spin) {
   return (stage.layers[index].mask & (1 << sectorAt(stage, index, spin))) !== 0;
 }
-export function spinAt(state, time = state.time) { return wrap(state.stage.yaw + SPIN * time); }
+export function spinAt(state, time = state.time) { return wrap(state.stage.yaw + state.stage.direction * SPIN * time); }
 function jump(phase) {
   const t = (phase % JUMP_TIME) / JUMP_TIME;
   return 4 * t * (1 - t) * JUMP_HEIGHT;
@@ -101,7 +102,7 @@ export function release(s) {
   s.held = false;
   if (s.mode === 'play' && s.movement === 'dive') s.movement = 'land';
 }
-export const powered = (s, now = s.time) => s.fireUntil > now;
+export const powered = (s, now = s.time) => s.fireUntil - now > 1e-8;
 export function ringFill(s) {
   return powered(s) ? cap(0, (s.fireUntil - s.time) / POWER_TIME, 1) : s.charge;
 }

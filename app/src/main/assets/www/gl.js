@@ -3,14 +3,16 @@ import { TILT, Z_EYE } from './geometry.js';
 const vs = `
 attribute vec3 point, normal; attribute float material;
 uniform vec3 pos, pivot, scale, lens; uniform vec4 pose; uniform float tilt, replaceMat;
-varying vec3 norm; varying float mat;
+varying vec3 norm; varying float mat; varying vec3 localPoint;
 void main(){
   vec3 p=(point-pivot)*scale, n=normal/scale;
   float cy=pose.x, sy=pose.y, cx=pose.z, sx=pose.w, cz=cos(tilt), sz=sin(tilt);
   mat3 ry=mat3(cy,0.,-sy, 0.,1.,0., sy,0.,cy);
   mat3 rx=mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx);
   mat3 rz=mat3(cz,sz,0., -sz,cz,0., 0.,0.,1.);
-  mat3 rot=rz*rx*ry; p=rot*p+pos; norm=rot*n; mat=replaceMat<0.?material:replaceMat;
+  localPoint=point;
+  mat3 rot=rz*rx*ry; p=rot*p+pos; norm=rot*n;
+  mat=replaceMat<0.?material:(material>6.5?replaceMat+7.:replaceMat);
   vec2 yz=p.yz-vec2(lens.z,${Z_EYE.toFixed(5)});
   float d=dot(yz,vec2(${(-Math.sin(TILT)).toFixed(8)},${(-Math.cos(TILT)).toFixed(8)}));
   float up=dot(yz,vec2(${Math.cos(TILT).toFixed(8)},${(-Math.sin(TILT)).toFixed(8)}));
@@ -18,25 +20,27 @@ void main(){
 }`;
 const fs = `
 precision mediump float;
-uniform vec3 paint; varying vec3 norm; varying float mat;
+uniform vec3 paint; varying vec3 norm; varying float mat; varying vec3 localPoint;
 void main(){
   vec3 n=normalize(norm);
-  float key=max(0.,dot(n,vec3(.63,.73,.26)));
-  float face=.78+.22*key+.038*n.z;
+  float key=max(0.,dot(n,vec3(-.54,.63,.56)));
+  float facing=max(0.,n.z);
+  float shine=pow(max(0.,dot(n,vec3(-.38,.56,.735))),16.);
   vec3 col;
-  if(mat<.5) col=paint*face;
-  else if(mat<1.5) col=vec3(.179,.202,.205)*(.81+.17*key+.14*n.z);
+  if(mat<.5) col=paint*(.42+.48*key+.08*facing)+vec3(.14,.08,.10)*shine;
+  else if(mat<1.5) col=vec3(.080,.081,.13)+vec3(.098,.075,.103)*key;
   else if(mat<2.5){
-    float h=smoothstep(-.95,.56,n.x);
-    col=mix(vec3(.59,.79,.79),vec3(1.,1.,.99),h);
-    col+=vec3(.015)*max(0.,n.z);
+    float rim=pow(1.-facing,3.)*.28;
+    float grooves=smoothstep(.45,.50,abs(fract(localPoint.y*.48)-.5));
+    col=vec3(.12,.14,.23)+paint*(rim+.075*key+.17*grooves);
   }else if(mat<3.5){
-    float light=max(0.,dot(n,normalize(vec3(-.36,.60,.71))));
-    float glint=pow(max(0.,dot(n,normalize(vec3(-.24,.43,.86)))),13.);
-    col=mix(vec3(.12,.82,.84),vec3(.36,1.,1.),light)+glint*vec3(.05,.035,.035);
-  }else if(mat<4.5) col=vec3(.95,.978,.98)*(.89+.11*key);
-  else if(mat<5.5) col=vec3(.083,.102,.119)*face;
-  else col=mix(vec3(1.,.38,.05),vec3(1.,1.,.88),max(0.,dot(n,normalize(vec3(-.3,.55,.79)))));
+    float rim=pow(1.-facing,2.5)*.27;
+    col=mix(vec3(.45,.67,.89),vec3(.98,.98,1.),key)+paint*rim+vec3(.15)*shine;
+  }else if(mat<4.5) col=vec3(.19,.22,.31)+paint*(.15*key+.10*facing);
+  else if(mat<5.5) col=mix(paint,vec3(1.),.28)*(.76+.24*key);
+  else if(mat<6.5) col=mix(vec3(1.,.38,.16),vec3(1.,1.,.88),key)+vec3(.11)*shine;
+  else if(mat<7.5) col=mix(paint,vec3(1.),.29)*(.60+.37*key);
+  else col=mix(vec3(.18,.13,.23),vec3(.52,.24,.32),key);
   gl_FragColor=vec4(col,1.);
 }`;
 const zero = [0, 0, 0], one = [1, 1, 1];
@@ -59,7 +63,8 @@ export class GLView {
     gl.useProgram(program);
     this.attr = ['point', 'normal', 'material'].map(name => gl.getAttribLocation(program, name));
     for (const a of this.attr) gl.enableVertexAttribArray(a);
-    this.u = Object.fromEntries(['pos','pivot','scale','lens','pose','tilt','replaceMat','paint'].map(name => [name,gl.getUniformLocation(program,name)]));
+    this.u = {};
+    for (const name of ['pos','pivot','scale','lens','pose','tilt','replaceMat','paint']) this.u[name]=gl.getUniformLocation(program,name);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clearColor(0, 0, 0, 0);
   }
   upload(data) {

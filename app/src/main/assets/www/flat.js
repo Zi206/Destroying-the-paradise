@@ -27,14 +27,18 @@ export class FlatView {
         const p=project(cam,x,y,z); if(p.depth<0.3){visible=false;break;} ps.push(p);depth+=p.depth;
       }
       if(!visible || ps.every(p=>p.y>cam.height+2) || ps.every(p=>p.y < -2))continue;
-      const [nx,ny,nz]=normal, key=Math.max(0,.63*nx+.73*ny+.26*nz), face=.78+.22*key+.038*nz, m=mat<0?a[i+6]:mat;
+      const [nx,ny,nz]=normal, key=Math.max(0,-.54*nx+.63*ny+.56*nz), face=.42+.48*key+.08*Math.max(0,nz);
+      const m=mat<0?a[i+6]:mat+(a[i+6]>6.5?7:0);
       let color;
       if(m===0)color=rgb(this.paint,face);
-      else if(m===1)color=rgb([.179,.202,.205],.81+.17*key+.14*nz);
-      else if(m===2){const f=Math.min(1,Math.max(0,(nx+.95)/1.50));color=rgb([.59+.41*f,.79+.21*f,.79+.20*f],1);}
-      else if(m===3)color=rgb([.31,.98,1],.9+.1*key);
+      else if(m===1)color=rgb([.15,.14,.21],.63+.55*key);
+      else if(m===2)color=rgb([.19,.20,.30],.70+.4*key);
+      else if(m===3)color=rgb([.69,.86,1],.78+.35*key);
+      else if(m===4)color=rgb([.30,.32,.42],.75+.25*key);
+      else if(m===5)color=rgb(this.paint,.85+.15*key);
       else if(m===6)color=rgb([1,.66+.31*key,.24+.51*key],1);
-      else color=rgb(m===4?[.95,.978,.98]:[.083,.102,.119],m===4?.89+.11*key:face);
+      else if(m===7)color=rgb(this.paint.map(c=>.29+.71*c),.60+.37*key);
+      else color=rgb([.42,.23,.29],.68+.32*key);
       this.faces.push({ps,depth,color});
     }
   }

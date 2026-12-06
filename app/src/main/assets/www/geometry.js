@@ -1,6 +1,8 @@
 import { TAU, PITCH, BALL_R, profiles } from './game.js';
 
-export const MATERIAL = { paint: 0, dark: 1, rod: 2, ball: 3, white: 4, check: 5, fire: 6 };
+export const MATERIAL = {
+  paint: 0, dark: 1, shaft: 2, ball: 3, landing: 4, band: 5, fire: 6, cut: 7, darkCut: 8
+};
 export function turn(x, z, a) {
   const c = Math.cos(a), s = Math.sin(a);
   return [x * c + z * s, z * c - x * s];
@@ -15,26 +17,36 @@ function quad(mesh, a, b, c, d, normal, mat) {
 function polar(angle, radius, y) { return [radius * Math.sin(angle), y, radius * Math.cos(angle)]; }
 
 export function wedge(shape, slot) {
-  const { sides, inner, outer } = profiles[shape], step = TAU / sides;
-  const stations = shape === 'petal' ? [0, 0.32, 0.68, 1] : [0, 1];
-  const outerRadii = shape === 'petal' ? [outer, 2.68, 2.68, outer] : [outer, outer];
-  const mesh = [], bottom = -0.493;
-  for (let j = 0; j < stations.length - 1; j++) {
-    const a = (slot + stations[j]) * step, b = (slot + stations[j + 1]) * step;
+  const { sides, inner, edge, alternate } = profiles[shape];
+  const contour = alternate && slot % 2 ? alternate : edge;
+  const step = TAU / sides, mesh = [], bottom = -0.35;
+  for (let j = 0; j < contour.length - 1; j++) {
+    const [[fraction, ra], [nextFraction, rb]] = [contour[j], contour[j + 1]];
+    const a = (slot + fraction) * step, b = (slot + nextFraction) * step;
     const it = polar(a, inner, 0), jt = polar(b, inner, 0);
-    const ot = polar(a, outerRadii[j], 0), pt = polar(b, outerRadii[j + 1], 0);
-    const ib = [it[0], bottom, it[2]], jb = [jt[0], bottom, jt[2]];
-    const ob = [ot[0], bottom, ot[2]], pb = [pt[0], bottom, pt[2]];
-    quad(mesh, it, ot, pt, jt, [0, 1, 0], 0);
-    quad(mesh, jb, pb, ob, ib, [0, -1, 0], 0);
-    quad(mesh, ot, ob, pb, pt, unit(ot[2] - pt[2], 0, pt[0] - ot[0]), 0);
-    quad(mesh, jt, jb, ib, it, unit(jt[2] - it[2], 0, it[0] - jt[0]), 0);
-    if (j === 0) quad(mesh, it, ib, ob, ot, [-Math.cos(a), 0, Math.sin(a)], 0);
-    if (j === stations.length - 2) quad(mesh, pt, pb, jb, jt, [Math.cos(b), 0, -Math.sin(b)], 0);
+    const at = polar(a, ra - .18, 0), bt = polar(b, rb - .18, 0);
+    const ah = polar(a, ra, -.095), bh = polar(b, rb, -.095);
+    const ab = polar(a, ra - .10, bottom), bb = polar(b, rb - .10, bottom);
+    const ib = polar(a, inner, bottom), jb = polar(b, inner, bottom);
+    const n = unit(ah[2] - bh[2], 0, bh[0] - ah[0]);
+    quad(mesh, it, at, bt, jt, [0, 1, 0], MATERIAL.paint);
+    quad(mesh, at, ah, bh, bt, unit(n[0], 1.4, n[2]), MATERIAL.cut);
+    quad(mesh, ah, ab, bb, bh, unit(n[0], -.25, n[2]), MATERIAL.paint);
+    quad(mesh, jb, bb, ab, ib, [0, -1, 0], MATERIAL.paint);
+    quad(mesh, jt, jb, ib, it, unit(jt[2] - it[2], 0, it[0] - jt[0]), MATERIAL.paint);
+    if (j === 0) {
+      const normal = [-Math.cos(a), 0, Math.sin(a)];
+      quad(mesh, it, ib, ab, at, normal, MATERIAL.paint);
+      for (const p of [at, ab, ah]) vertex(mesh, p, normal, MATERIAL.cut);
+    }
+    if (j === contour.length - 2) {
+      const normal = [Math.cos(b), 0, -Math.sin(b)];
+      quad(mesh, bt, bb, jb, jt, normal, MATERIAL.paint);
+      for (const p of [bt, bh, bb]) vertex(mesh, p, normal, MATERIAL.cut);
+    }
   }
   const mid = (slot + 0.5) * step;
-  const r = shape === 'square' ? 1.81 : 1.89;
-  return { data: new Float32Array(mesh), pivot: polar(mid, r, bottom * 0.5) };
+  return { data: new Float32Array(mesh), pivot: polar(mid, 1.90, bottom * 0.5) };
 }
 export function towerMesh(stage, pieces) {
   const stride = pieces.reduce((n, p) => n + p.data.length, 0);
@@ -48,25 +60,36 @@ export function towerMesh(stage, pieces) {
         data[out++] = v[k] * c + v[k + 2] * s; data[out++] = v[k + 1] - i * PITCH;
         data[out++] = v[k + 2] * c - v[k] * s;
         data[out++] = v[k + 3] * c + v[k + 5] * s; data[out++] = v[k + 4];
-        data[out++] = v[k + 5] * c - v[k + 3] * s; data[out++] = mat;
+        data[out++] = v[k + 5] * c - v[k + 3] * s; data[out++] = v[k + 6] + mat;
       }
     }
   }
   return { data, perFloor: stride / 7 };
 }
-export function cylinder(radius, top, bottom, finish = false) {
-  const mesh = [], sides = 48, rows = finish ? 2 : Math.ceil((top - bottom) / 2);
+export function shaft(top, bottom) {
+  const sections = Math.ceil((top - bottom) / 2);
+  const levels = Array.from({ length: sections + 1 }, (_, i) => [top + (bottom - top) * i / sections, .69, MATERIAL.shaft]);
+  return lathe(levels, 12);
+}
+export function pedestal() {
+  return lathe([[0, 2.38, MATERIAL.landing], [-.16, 2.64, MATERIAL.band], [-.22, 2.63, MATERIAL.landing],
+    [-.44, 2.48, MATERIAL.band], [-.49, 2.43, MATERIAL.landing], [-.67, 1.66, MATERIAL.landing]], 12, true);
+}
+function lathe(levels, sides, cap = false) {
+  const mesh = [];
   for (let j = 0; j < sides; j++) {
     const a = j * TAU / sides, b = (j + 1) * TAU / sides;
-    const n1 = [Math.sin(a), 0, Math.cos(a)], n2 = [Math.sin(b), 0, Math.cos(b)];
-    for (let row = 0; row < rows; row++) {
-      const y = top + (bottom - top) * row / rows, low = y + (bottom - top) / rows;
-      const atop = polar(a, radius, y), btop = polar(b, radius, y);
-      const alow = polar(a, radius, low), blow = polar(b, radius, low);
-      const mat = finish ? ((Math.floor(j / 2) + row) % 2 ? MATERIAL.check : MATERIAL.white) : MATERIAL.rod;
-      for (const [p, n] of [[atop, n1], [alow, n1], [blow, n2], [atop, n1], [blow, n2], [btop, n2]]) vertex(mesh, p, n, mat);
+    const mid = (a + b) / 2;
+    for (let row = 0; row < levels.length - 1; row++) {
+      const [[y, radius, mat], [low, lowRadius]] = [levels[row], levels[row + 1]];
+      const normal = unit(Math.sin(mid), (lowRadius - radius) / (y - low), Math.cos(mid));
+      quad(mesh, polar(a, radius, y), polar(a, lowRadius, low), polar(b, lowRadius, low), polar(b, radius, y), normal, mat);
     }
-    if (finish) for (const p of [[0, top, 0], polar(a, radius, top), polar(b, radius, top)]) vertex(mesh, p, [0, 1, 0], MATERIAL.white);
+    if (cap) {
+      const [y, radius] = levels[0], c = polar(a, radius - .11, y), d = polar(b, radius - .11, y);
+      for (const p of [[0, y, 0], c, d]) vertex(mesh, p, [0, 1, 0], MATERIAL.landing);
+      quad(mesh, c, polar(a, radius, y), polar(b, radius, y), d, [0, 1, 0], MATERIAL.band);
+    }
   }
   return new Float32Array(mesh);
 }
@@ -81,11 +104,11 @@ export function sphere() {
   }
   return new Float32Array(mesh);
 }
-export const TILT = 15.54 * Math.PI / 180;
-export const Z_EYE = 10.54;
-export const EYE_HEIGHT = 1.68;
+export const TILT = 21 * Math.PI / 180;
+export const Z_EYE = 11.5;
+export const EYE_HEIGHT = 2.65;
 export function camera(width, height, floors) {
-  const f = Math.min(height, width * 16 / 9) * 0.5 / Math.tan(35 * Math.PI / 180);
+  const f = Math.min(height, width * 16 / 9) * 0.5 / Math.tan(32.5 * Math.PI / 180);
   return { width, height, f, eye: EYE_HEIGHT - floors * PITCH };
 }
 export function project(cam, x, y, z) {
